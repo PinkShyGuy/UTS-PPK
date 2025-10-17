@@ -1,0 +1,1456 @@
+# File: src/main/resources/openapi.yaml
+openapi: 3.0.3
+info:
+  title: Monitoring Survey Field Service API
+  description: |
+    API untuk monitoring progres survei lapangan BPS/Polstat-STIS.
+    
+    **Fitur Utama:**
+    - Penugasan enumerator ke sampel survei
+    - Tracking kunjungan lapangan (status, geotag, notes)
+    - Upload bukti foto
+    - Rekap progres per wilayah/petugas/periode
+    
+    **TIDAK mengelola isi kuesioner CAPI** (di luar scope)
+    
+    **Authentication:** JWT Bearer Token
+  version: 1.0.0
+  contact:
+    name: STIS Development Team
+    email: dev@stis.ac.id
+
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Local Development Server
+
+security:
+  - BearerAuth: []
+
+tags:
+  - name: Authentication
+    description: User authentication endpoints
+  - name: Users
+    description: User management
+  - name: Areas
+    description: Master area (PROV/KAB/KEC/DESA)
+  - name: Surveys
+    description: Survey management
+  - name: Samples
+    description: Sample unit management
+  - name: Assignments
+    description: Enumerator assignments
+  - name: Visits
+    description: Visit attempts
+  - name: Attachments
+    description: Photo attachments
+  - name: Reports
+    description: Progress reports & export
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT token obtained from /auth/login
+
+  schemas:
+    # Common
+    ErrorResponse:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        path:
+          type: string
+        error:
+          type: string
+        message:
+          type: string
+        code:
+          type: string
+      required:
+        - timestamp
+        - path
+        - error
+        - message
+        - code
+
+    PageResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items: {}
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+        last:
+          type: boolean
+
+    # Auth
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+      required:
+        - email
+        - password
+
+    RegisterRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 120
+        email:
+          type: string
+          format: email
+          maxLength: 190
+        password:
+          type: string
+          format: password
+          minLength: 8
+        phone:
+          type: string
+          maxLength: 30
+        orgUnit:
+          type: string
+          maxLength: 100
+      required:
+        - name
+        - email
+        - password
+
+    AuthResponse:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        tokenType:
+          type: string
+          default: Bearer
+        expiresIn:
+          type: integer
+          format: int64
+          description: Expiration time in seconds
+
+    # User
+    UserDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [ADMIN, SUPERVISOR, ENUMERATOR, ANALYST]
+        phone:
+          type: string
+        orgUnit:
+          type: string
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+
+    UpdateUserRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 120
+        phone:
+          type: string
+          maxLength: 30
+        orgUnit:
+          type: string
+          maxLength: 100
+
+    ChangePasswordRequest:
+      type: object
+      properties:
+        oldPassword:
+          type: string
+        newPassword:
+          type: string
+          minLength: 8
+      required:
+        - oldPassword
+        - newPassword
+
+    # Area
+    AreaDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        code:
+          type: string
+        name:
+          type: string
+        parentId:
+          type: integer
+          format: int64
+        level:
+          type: string
+          enum: [PROV, KAB, KEC, DESA]
+
+    CreateAreaRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          maxLength: 50
+        name:
+          type: string
+          maxLength: 150
+        parentId:
+          type: integer
+          format: int64
+        level:
+          type: string
+          enum: [PROV, KAB, KEC, DESA]
+      required:
+        - code
+        - name
+        - level
+
+    # Survey
+    SurveyDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        code:
+          type: string
+        name:
+          type: string
+        periodStart:
+          type: string
+          format: date
+        periodEnd:
+          type: string
+          format: date
+        description:
+          type: string
+        createdBy:
+          type: integer
+          format: int64
+        createdByName:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    CreateSurveyRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          maxLength: 50
+        name:
+          type: string
+          maxLength: 150
+        periodStart:
+          type: string
+          format: date
+        periodEnd:
+          type: string
+          format: date
+        description:
+          type: string
+      required:
+        - code
+        - name
+        - periodStart
+        - periodEnd
+
+    # Sample
+    SampleDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        surveyId:
+          type: integer
+          format: int64
+        surveyCode:
+          type: string
+        sampleCode:
+          type: string
+        areaId:
+          type: integer
+          format: int64
+        areaCode:
+          type: string
+        areaName:
+          type: string
+        address:
+          type: string
+        targetName:
+          type: string
+        assigned:
+          type: boolean
+
+    CreateSampleRequest:
+      type: object
+      properties:
+        surveyId:
+          type: integer
+          format: int64
+        sampleCode:
+          type: string
+          maxLength: 100
+        areaId:
+          type: integer
+          format: int64
+        address:
+          type: string
+          maxLength: 255
+        targetName:
+          type: string
+          maxLength: 150
+      required:
+        - surveyId
+        - sampleCode
+        - areaId
+
+    # Assignment
+    AssignmentDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        surveyId:
+          type: integer
+          format: int64
+        surveyCode:
+          type: string
+        sampleUnitId:
+          type: integer
+          format: int64
+        sampleCode:
+          type: string
+        targetName:
+          type: string
+        address:
+          type: string
+        enumeratorId:
+          type: integer
+          format: int64
+        enumeratorName:
+          type: string
+        assignedAt:
+          type: string
+          format: date-time
+        dueDate:
+          type: string
+          format: date
+        priority:
+          type: string
+          enum: [LOW, MEDIUM, HIGH]
+        status:
+          type: string
+          description: Derived from visits (NOT_STARTED, ONGOING, DONE, FAILED)
+        totalVisits:
+          type: integer
+        lastVisitStatus:
+          type: string
+
+    CreateAssignmentRequest:
+      type: object
+      properties:
+        surveyId:
+          type: integer
+          format: int64
+        sampleUnitId:
+          type: integer
+          format: int64
+        enumeratorId:
+          type: integer
+          format: int64
+        dueDate:
+          type: string
+          format: date
+        priority:
+          type: string
+          enum: [LOW, MEDIUM, HIGH]
+          default: MEDIUM
+      required:
+        - surveyId
+        - sampleUnitId
+        - enumeratorId
+
+    # Visit
+    VisitDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        assignmentId:
+          type: integer
+          format: int64
+        visitNo:
+          type: integer
+        visitTime:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [NOT_VISITED, IN_PROGRESS, COMPLETED, REFUSED, RESPONDENT_NOT_FOUND, REVISIT_REQUIRED]
+        notes:
+          type: string
+        latitude:
+          type: number
+          format: double
+          minimum: -90
+          maximum: 90
+        longitude:
+          type: number
+          format: double
+          minimum: -180
+          maximum: 180
+        createdBy:
+          type: integer
+          format: int64
+        createdByName:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        attachmentCount:
+          type: integer
+
+    CreateVisitRequest:
+      type: object
+      properties:
+        visitNo:
+          type: integer
+        visitTime:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [NOT_VISITED, IN_PROGRESS, COMPLETED, REFUSED, RESPONDENT_NOT_FOUND, REVISIT_REQUIRED]
+        notes:
+          type: string
+        latitude:
+          type: number
+          format: double
+          minimum: -90
+          maximum: 90
+        longitude:
+          type: number
+          format: double
+          minimum: -180
+          maximum: 180
+      required:
+        - visitNo
+        - visitTime
+        - status
+
+    # Attachment
+    AttachmentDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        visitAttemptId:
+          type: integer
+          format: int64
+        fileName:
+          type: string
+        fileUrl:
+          type: string
+        mimeType:
+          type: string
+        sizeBytes:
+          type: integer
+          format: int64
+        uploadedAt:
+          type: string
+          format: date-time
+
+    # Report
+    ProgressReport:
+      type: object
+      properties:
+        surveyId:
+          type: integer
+          format: int64
+        surveyCode:
+          type: string
+        summary:
+          type: object
+          properties:
+            totalSamples:
+              type: integer
+            visited:
+              type: integer
+            completed:
+              type: integer
+            completionRate:
+              type: number
+              format: double
+        byArea:
+          type: array
+          items:
+            type: object
+            properties:
+              areaId:
+                type: integer
+                format: int64
+              areaCode:
+                type: string
+              name:
+                type: string
+              total:
+                type: integer
+              completed:
+                type: integer
+        byEnumerator:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+                format: int64
+              name:
+                type: string
+              assigned:
+                type: integer
+              completed:
+                type: integer
+
+paths:
+  # Authentication
+  /auth/register:
+    post:
+      tags:
+        - Authentication
+      summary: Register new user
+      description: Register a new user with ENUMERATOR role by default
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '200':
+          description: Registration successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /auth/login:
+    post:
+      tags:
+        - Authentication
+      summary: Login
+      description: Authenticate user and get JWT token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              email: supervisor@stis.ac.id
+              password: password123
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+              example:
+                accessToken: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+                tokenType: Bearer
+                expiresIn: 3600
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  # Users
+  /users/me:
+    get:
+      tags:
+        - Users
+      summary: Get current user profile
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDto'
+
+    put:
+      tags:
+        - Users
+      summary: Update current user profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDto'
+
+    delete:
+      tags:
+        - Users
+      summary: Soft delete current user account
+      responses:
+        '204':
+          description: Account deleted successfully
+
+  /users/me/password:
+    put:
+      tags:
+        - Users
+      summary: Change password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+      responses:
+        '204':
+          description: Password changed successfully
+
+  /users:
+    get:
+      tags:
+        - Users
+      summary: Get all users (ADMIN only)
+      parameters:
+        - name: role
+          in: query
+          schema:
+            type: string
+            enum: [ADMIN, SUPERVISOR, ENUMERATOR, ANALYST]
+        - name: q
+          in: query
+          schema:
+            type: string
+          description: Search by name or email
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: size
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: sortBy
+          in: query
+          schema:
+            type: string
+            default: id
+        - name: sortDir
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageResponse'
+
+  /users/{id}/role:
+    put:
+      tags:
+        - Users
+      summary: Update user role (ADMIN only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: role
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [ADMIN, SUPERVISOR, ENUMERATOR, ANALYST]
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDto'
+
+  # Areas
+  /areas:
+    get:
+      tags:
+        - Areas
+      summary: Get all areas with filters
+      parameters:
+        - name: level
+          in: query
+          schema:
+            type: string
+            enum: [PROV, KAB, KEC, DESA]
+        - name: parentId
+          in: query
+          schema:
+            type: integer
+            format: int64
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: size
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageResponse'
+
+    post:
+      tags:
+        - Areas
+      summary: Create new area (ADMIN only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAreaRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AreaDto'
+
+  /areas/{id}:
+    get:
+      tags:
+        - Areas
+      summary: Get area by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AreaDto'
+
+    put:
+      tags:
+        - Areas
+      summary: Update area (ADMIN only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAreaRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AreaDto'
+
+    delete:
+      tags:
+        - Areas
+      summary: Delete area (ADMIN only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: Deleted successfully
+
+  # Surveys
+  /surveys:
+    get:
+      tags:
+        - Surveys
+      summary: Get all surveys with filters
+      parameters:
+        - name: code
+          in: query
+          schema:
+            type: string
+        - name: active
+          in: query
+          schema:
+            type: boolean
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: size
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageResponse'
+
+    post:
+      tags:
+        - Surveys
+      summary: Create new survey (SUPERVISOR/ADMIN only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSurveyRequest'
+            example:
+              code: SUSENAS2025
+              name: Survei Sosial Ekonomi Nasional 2025
+              periodStart: 2025-03-01
+              periodEnd: 2025-04-30
+              description: SUSENAS Tahun 2025 untuk DKI Jakarta
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SurveyDto'
+
+  /surveys/{id}:
+    get:
+      tags:
+        - Surveys
+      summary: Get survey by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SurveyDto'
+
+    put:
+      tags:
+        - Surveys
+      summary: Update survey (SUPERVISOR/ADMIN only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSurveyRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SurveyDto'
+
+    delete:
+      tags:
+        - Surveys
+      summary: Delete survey (SUPERVISOR/ADMIN only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: Deleted successfully
+
+  # Samples
+  /surveys/{surveyId}/samples:
+    get:
+      tags:
+        - Samples
+      summary: Get samples by survey with filters
+      parameters:
+        - name: surveyId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: areaId
+          in: query
+          schema:
+            type: integer
+            format: int64
+        - name: assigned
+          in: query
+          schema:
+            type: boolean
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: size
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageResponse'
+
+    post:
+      tags:
+        - Samples
+      summary: Bulk upload samples from CSV (SUPERVISOR/ADMIN only)
+      description: |
+        CSV format:
+        ```
+        sample_code,area_code,address,target_name
+        SAMP-001,31710101,Jl. Test No. 1,Bapak Test
+        ```
+      parameters:
+        - name: surveyId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SampleDto'
+
+  /samples/{id}:
+    get:
+      tags:
+        - Samples
+      summary: Get sample by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SampleDto'
+
+    put:
+      tags:
+        - Samples
+      summary: Update sample (SUPERVISOR/ADMIN only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSampleRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SampleDto'
+
+    delete:
+      tags:
+        - Samples
+      summary: Delete sample (SUPERVISOR/ADMIN only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: Deleted successfully
+
+  # Assignments
+  /assignments:
+    get:
+      tags:
+        - Assignments
+      summary: Get all assignments with filters
+      description: Use enumeratorId=me to get your own assignments
+      parameters:
+        - name: surveyId
+          in: query
+          schema:
+            type: integer
+            format: int64
+        - name: enumeratorId
+          in: query
+          schema:
+            type: string
+          description: Use 'me' for current user's assignments
+        - name: areaId
+          in: query
+          schema:
+            type: integer
+            format: int64
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: size
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageResponse'
+
+    post:
+      tags:
+        - Assignments
+      summary: Create new assignment (SUPERVISOR/ADMIN only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAssignmentRequest'
+            example:
+              surveyId: 1
+              sampleUnitId: 1
+              enumeratorId: 3
+              dueDate: 2025-12-31
+              priority: HIGH
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssignmentDto'
+
+  /assignments/{id}:
+    get:
+      tags:
+        - Assignments
+      summary: Get assignment by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssignmentDto'
+
+    put:
+      tags:
+        - Assignments
+      summary: Update assignment (SUPERVISOR/ADMIN only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAssignmentRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssignmentDto'
+
+    delete:
+      tags:
+        - Assignments
+      summary: Delete assignment (SUPERVISOR/ADMIN only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: Deleted successfully
+
+  # Visits
+  /assignments/{assignmentId}/visits:
+    get:
+      tags:
+        - Visits
+      summary: Get all visits for an assignment
+      parameters:
+        - name: assignmentId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VisitDto'
+
+    post:
+      tags:
+        - Visits
+      summary: Create new visit (ENUMERATOR owner only)
+      parameters:
+        - name: assignmentId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateVisitRequest'
+            example:
+              visitNo: 1
+              visitTime: 2025-10-17T10:30:00Z
+              status: IN_PROGRESS
+              notes: Responden sedang diwawancara
+              latitude: -6.214620
+              longitude: 106.845130
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VisitDto'
+
+  /visits/{id}:
+    get:
+      tags:
+        - Visits
+      summary: Get visit by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VisitDto'
+
+  # Attachments
+  /visits/{visitId}/attachments:
+    post:
+      tags:
+        - Attachments
+      summary: Upload photo attachment (ENUMERATOR owner only)
+      description: Upload image file (max 5MB, image/* only)
+      parameters:
+        - name: visitId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttachmentDto'
+        '413':
+          description: File too large
+
+  /attachments/{id}:
+    delete:
+      tags:
+        - Attachments
+      summary: Delete attachment (owner/SUPERVISOR/ADMIN)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: Deleted successfully
+
+  # Reports
+  /reports/surveys/{surveyId}/progress:
+    get:
+      tags:
+        - Reports
+      summary: Get progress report (SUPERVISOR/ANALYST/ADMIN only)
+      parameters:
+        - name: surveyId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: areaId
+          in: query
+          schema:
+            type: integer
+            format: int64
+        - name: enumeratorId
+          in: query
+          schema:
+            type: integer
+            format: int64
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProgressReport'
+              example:
+                surveyId: 1
+                surveyCode: SUSENAS2025
+                summary:
+                  totalSamples: 1200
+                  visited: 840
+                  completed: 715
+                  completionRate: 0.5958
+                byArea:
+                  - areaId: 1
+                    areaCode: "31710101"
+                    name: Gambir Kelurahan
+                    total: 300
+                    completed: 200
+                byEnumerator:
+                  - id: 3
+                    name: Rama Enumerator
+                    assigned: 120
+                    completed: 90
+
+  /reports/surveys/{surveyId}/export:
+    get:
+      tags:
+        - Reports
+      summary: Export progress report (SUPERVISOR/ANALYST/ADMIN only)
+      parameters:
+        - name: surveyId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: format
+          in: query
+          schema:
+            type: string
+            enum: [csv, excel, xlsx]
+            default: csv
+      responses:
+        '200':
+          description: Success
+          content:
+            text/csv:
+              schema:
+                type: string
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
