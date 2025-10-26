@@ -45,7 +45,6 @@ public class AuthService {
 
         userRepository.save(user);
 
-        // Auto login after registration
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword())
         );

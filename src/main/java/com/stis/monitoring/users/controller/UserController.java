@@ -44,7 +44,7 @@ public class UserController {
     }
 
     @DeleteMapping("/me")
-    @Operation(summary = "Soft delete current user account")
+    @Operation(summary = "Delete current user account")
     public ResponseEntity<Void> deleteCurrentUser() {
         userService.deleteCurrentUser();
         return ResponseEntity.noContent().build();
