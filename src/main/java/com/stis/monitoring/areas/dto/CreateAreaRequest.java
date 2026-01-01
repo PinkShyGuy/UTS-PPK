@@ -16,7 +16,8 @@ public class CreateAreaRequest {
     @Size(max = 150, message = "Name must be less than 150 characters")
     private String name;
 
-    private Long parentId;
+    @Size(max = 50, message = "Parent code must be less than 50 characters")
+    private String parentCode;
 
     @NotNull(message = "Level is required")
     private AreaLevel level;

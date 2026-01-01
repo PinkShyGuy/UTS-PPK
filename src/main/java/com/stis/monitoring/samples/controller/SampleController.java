@@ -31,20 +31,27 @@ public class SampleController {
     @Operation(summary = "Get samples by survey with filters")
     public ResponseEntity<PageResponse<SampleDto>> getSamplesBySurvey(
             @PathVariable Long surveyId,
-            @RequestParam(required = false) Long areaId,
+            @RequestParam(required = false) String areaCode,
             @RequestParam(required = false) Boolean assigned,
             @RequestParam(required = false) String q,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(defaultValue = "id") String sortBy,
             @RequestParam(defaultValue = "asc") String sortDir) {
-        return ResponseEntity.ok(sampleService.getSamplesBySurvey(surveyId, areaId, assigned, q, page, size, sortBy, sortDir));
+        return ResponseEntity.ok(sampleService.getSamplesBySurvey(surveyId, areaCode, assigned, q, page, size, sortBy, sortDir));
     }
 
     @GetMapping("/samples/{id}")
     @Operation(summary = "Get sample by ID")
     public ResponseEntity<SampleDto> getSampleById(@PathVariable Long id) {
         return ResponseEntity.ok(sampleService.getSampleById(id));
+    }
+
+    @PostMapping("/samples")
+    @PreAuthorize("hasAnyRole('SUPERVISOR', 'ADMIN')")
+    @Operation(summary = "Create a new sample (SUPERVISOR/ADMIN only)")
+    public ResponseEntity<SampleDto> createSample(@Valid @RequestBody CreateSampleRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(sampleService.createSample(request));
     }
 
     @PostMapping(value = "/surveys/{surveyId}/samples", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

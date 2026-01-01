@@ -6,6 +6,7 @@ import com.stis.monitoring.assignments.entity.Assignment;
 import com.stis.monitoring.assignments.repository.AssignmentRepository;
 import com.stis.monitoring.common.dto.PageResponse;
 import com.stis.monitoring.common.enums.Role;
+import com.stis.monitoring.common.enums.AssignmentStatus;
 import com.stis.monitoring.common.enums.VisitStatus;
 import com.stis.monitoring.common.exception.ResourceNotFoundException;
 import com.stis.monitoring.common.exception.UnauthorizedException;
@@ -172,7 +173,8 @@ public class AssignmentService {
     private AssignmentDto mapToDto(Assignment assignment) {
         List<VisitAttempt> visits = visitRepository.findByAssignmentIdOrderByVisitNoAsc(assignment.getId());
 
-        String status = "NOT_STARTED";
+        // Use the entity status field directly
+        String status = assignment.getStatus().name();
         String lastVisitStatus = null;
 
         if (!visits.isEmpty()) {
@@ -182,15 +184,6 @@ public class AssignmentService {
 
             if (lastVisit != null) {
                 lastVisitStatus = lastVisit.getStatus().name();
-
-                if (lastVisit.getStatus() == VisitStatus.COMPLETED) {
-                    status = "DONE";
-                } else if (lastVisit.getStatus() == VisitStatus.REFUSED ||
-                        lastVisit.getStatus() == VisitStatus.RESPONDENT_NOT_FOUND) {
-                    status = "FAILED";
-                } else {
-                    status = "ONGOING";
-                }
             }
         }
 
@@ -211,5 +204,16 @@ public class AssignmentService {
                 visits.size(),
                 lastVisitStatus
         );
+    }
+
+    @Transactional
+    public AssignmentDto updateAssignmentStatus(Long id, String status) {
+        var assignment = assignmentRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Assignment not found with id: " + id));
+
+        assignment.setStatus(AssignmentStatus.valueOf(status));
+        assignment = assignmentRepository.save(assignment);
+
+        return mapToDto(assignment);
     }
 }

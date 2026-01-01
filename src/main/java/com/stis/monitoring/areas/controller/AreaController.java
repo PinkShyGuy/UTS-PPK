@@ -28,13 +28,13 @@ public class AreaController {
     @Operation(summary = "Get all areas with filters")
     public ResponseEntity<PageResponse<AreaDto>> getAllAreas(
             @RequestParam(required = false) AreaLevel level,
-            @RequestParam(required = false) Long parentId,
+            @RequestParam(required = false) String parentCode,
             @RequestParam(required = false) String q,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(defaultValue = "code") String sortBy,
             @RequestParam(defaultValue = "asc") String sortDir) {
-        return ResponseEntity.ok(areaService.getAllAreas(level, parentId, q, page, size, sortBy, sortDir));
+        return ResponseEntity.ok(areaService.getAllAreas(level, parentCode, q, page, size, sortBy, sortDir));
     }
 
     @GetMapping("/{id}")

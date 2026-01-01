@@ -12,6 +12,6 @@ public class AreaDto {
     private Long id;
     private String code;
     private String name;
-    private Long parentId;
+    private String parentCode;
     private AreaLevel level;
 }

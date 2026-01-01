@@ -22,8 +22,8 @@ public class Area {
     @Column(nullable = false, length = 150)
     private String name;
 
-    @Column(name = "parent_id")
-    private Long parentId;
+    @Column(name = "parent_code", length = 50)
+    private String parentCode;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

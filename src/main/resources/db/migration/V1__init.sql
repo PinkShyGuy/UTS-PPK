@@ -21,12 +21,12 @@ CREATE TABLE area (
                       id BIGINT PRIMARY KEY AUTO_INCREMENT,
                       code VARCHAR(50) NOT NULL UNIQUE,
                       name VARCHAR(150) NOT NULL,
-                      parent_id BIGINT NULL,
+                      parent_code VARCHAR(50) NULL,
                       level ENUM('PROV', 'KAB', 'KEC', 'DESA') NOT NULL,
-                      CONSTRAINT fk_area_parent FOREIGN KEY (parent_id)
-                          REFERENCES area(id) ON DELETE SET NULL,
+                      CONSTRAINT fk_area_parent FOREIGN KEY (parent_code)
+                          REFERENCES area(code) ON DELETE SET NULL,
                       INDEX idx_area_code (code),
-                      INDEX idx_area_parent (parent_id),
+                      INDEX idx_area_parent (parent_code),
                       INDEX idx_area_level (level)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
@@ -52,16 +52,16 @@ CREATE TABLE sample_unit (
                              id BIGINT PRIMARY KEY AUTO_INCREMENT,
                              survey_id BIGINT NOT NULL,
                              sample_code VARCHAR(100) NOT NULL,
-                             area_id BIGINT NOT NULL,
+                             area_code VARCHAR(50) NOT NULL,
                              address VARCHAR(255),
                              target_name VARCHAR(150),
                              CONSTRAINT uq_sample UNIQUE KEY (survey_id, sample_code),
                              CONSTRAINT fk_sample_survey FOREIGN KEY (survey_id)
                                  REFERENCES survey(id) ON DELETE CASCADE,
-                             CONSTRAINT fk_sample_area FOREIGN KEY (area_id)
-                                 REFERENCES area(id) ON DELETE RESTRICT,
+                             CONSTRAINT fk_sample_area FOREIGN KEY (area_code)
+                                 REFERENCES area(code) ON DELETE RESTRICT,
                              INDEX idx_sample_survey (survey_id),
-                             INDEX idx_sample_area (area_id)
+                             INDEX idx_sample_area (area_code)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- Assignment Table

@@ -51,8 +51,8 @@ public class UserController {
     }
 
     @GetMapping
-    @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Get all users (ADMIN only)")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR')")
+    @Operation(summary = "Get all users (ADMIN and SUPERVISOR)")
     public ResponseEntity<PageResponse<UserDto>> getAllUsers(
             @RequestParam(required = false) Role role,
             @RequestParam(required = false) String q,

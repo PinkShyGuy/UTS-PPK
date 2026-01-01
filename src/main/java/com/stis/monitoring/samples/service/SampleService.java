@@ -40,7 +40,7 @@ public class SampleService {
     private final AreaRepository areaRepository;
     private final AssignmentRepository assignmentRepository;
 
-    public PageResponse<SampleDto> getSamplesBySurvey(Long surveyId, Long areaId, Boolean assigned, String q,
+    public PageResponse<SampleDto> getSamplesBySurvey(Long surveyId, String areaCode, Boolean assigned, String q,
                                                       int page, int size, String sortBy, String sortDir) {
         if (!surveyRepository.existsById(surveyId)) {
             throw new ResourceNotFoundException("Survey not found with id: " + surveyId);
@@ -49,7 +49,7 @@ public class SampleService {
         Sort sort = sortDir.equalsIgnoreCase("desc") ? Sort.by(sortBy).descending() : Sort.by(sortBy).ascending();
         Pageable pageable = PageRequest.of(page, size, sort);
 
-        Page<SampleUnit> samplePage = sampleRepository.findBySurveyWithFilters(surveyId, areaId, assigned, q, pageable);
+        Page<SampleUnit> samplePage = sampleRepository.findBySurveyWithFilters(surveyId, areaCode, assigned, q, pageable);
 
         return new PageResponse<>(
                 samplePage.getContent().stream().map(this::mapToDto).toList(),
@@ -72,8 +72,8 @@ public class SampleService {
         Survey survey = surveyRepository.findById(request.getSurveyId())
                 .orElseThrow(() -> new ResourceNotFoundException("Survey not found with id: " + request.getSurveyId()));
 
-        Area area = areaRepository.findById(request.getAreaId())
-                .orElseThrow(() -> new ResourceNotFoundException("Area not found with id: " + request.getAreaId()));
+        Area area = areaRepository.findByCode(request.getAreaCode())
+                .orElseThrow(() -> new ResourceNotFoundException("Area not found with code: " + request.getAreaCode()));
 
         SampleUnit sample = new SampleUnit();
         sample.setSurvey(survey);
@@ -140,8 +140,8 @@ public class SampleService {
         SampleUnit sample = sampleRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Sample not found with id: " + id));
 
-        Area area = areaRepository.findById(request.getAreaId())
-                .orElseThrow(() -> new ResourceNotFoundException("Area not found with id: " + request.getAreaId()));
+        Area area = areaRepository.findByCode(request.getAreaCode())
+                .orElseThrow(() -> new ResourceNotFoundException("Area not found with code: " + request.getAreaCode()));
 
         sample.setSampleCode(request.getSampleCode());
         sample.setArea(area);
@@ -167,7 +167,6 @@ public class SampleService {
                 sample.getSurvey().getId(),
                 sample.getSurvey().getCode(),
                 sample.getSampleCode(),
-                sample.getArea().getId(),
                 sample.getArea().getCode(),
                 sample.getArea().getName(),
                 sample.getAddress(),

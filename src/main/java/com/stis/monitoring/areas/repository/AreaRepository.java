@@ -18,7 +18,7 @@ public interface AreaRepository extends JpaRepository<Area, Long> {
 
     @Query("SELECT a FROM Area a WHERE " +
             "(:level IS NULL OR a.level = :level) AND " +
-            "(:parentId IS NULL OR a.parentId = :parentId) AND " +
+            "(:parentCode IS NULL OR a.parentCode = :parentCode) AND " +
             "(:q IS NULL OR LOWER(a.name) LIKE LOWER(CONCAT('%', :q, '%')) OR LOWER(a.code) LIKE LOWER(CONCAT('%', :q, '%')))")
-    Page<Area> findByFilters(@Param("level") AreaLevel level, @Param("parentId") Long parentId, @Param("q") String q, Pageable pageable);
+    Page<Area> findByFilters(@Param("level") AreaLevel level, @Param("parentCode") String parentCode, @Param("q") String q, Pageable pageable);
 }

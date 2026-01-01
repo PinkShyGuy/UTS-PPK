@@ -2,6 +2,7 @@ package com.stis.monitoring.reports.service;
 
 import com.stis.monitoring.assignments.entity.Assignment;
 import com.stis.monitoring.assignments.repository.AssignmentRepository;
+import com.stis.monitoring.common.enums.AssignmentStatus;
 import com.stis.monitoring.common.enums.VisitStatus;
 import com.stis.monitoring.common.exception.ResourceNotFoundException;
 import com.stis.monitoring.reports.dto.ProgressReport;
@@ -62,21 +63,12 @@ public class ReportService {
         Map<Long, ProgressReport.EnumeratorProgress> enumeratorMap = new HashMap<>();
 
         for (Assignment assignment : assignments) {
+            // Check if assignment is completed based on assignment status
+            boolean isCompleted = assignment.getStatus() == AssignmentStatus.COMPLETED;
+
+            // Check if assignment has any visits
             List<VisitAttempt> visits = visitRepository.findByAssignmentIdOrderByVisitNoAsc(assignment.getId());
-
-            if (from != null || to != null) {
-                visits = visits.stream()
-                        .filter(v -> {
-                            boolean afterStart = from == null || !v.getVisitTime().isBefore(from);
-                            boolean beforeEnd = to == null || !v.getVisitTime().isAfter(to);
-                            return afterStart && beforeEnd;
-                        })
-                        .toList();
-            }
-
             boolean hasVisit = !visits.isEmpty();
-            boolean isCompleted = visits.stream()
-                    .anyMatch(v -> v.getStatus() == VisitStatus.COMPLETED);
 
             if (hasVisit) visited++;
             if (isCompleted) completed++;
@@ -102,6 +94,7 @@ public class ReportService {
                 enumeratorMap.get(eId).setCompleted(enumeratorMap.get(eId).getCompleted() + 1);
             }
         }
+
 
         double completionRate = totalSamples > 0 ? (double) completed / totalSamples : 0.0;
 

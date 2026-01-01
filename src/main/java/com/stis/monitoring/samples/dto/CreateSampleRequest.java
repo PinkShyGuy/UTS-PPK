@@ -14,8 +14,9 @@ public class CreateSampleRequest {
     @Size(max = 100, message = "Sample code must be less than 100 characters")
     private String sampleCode;
 
-    @NotNull(message = "Area ID is required")
-    private Long areaId;
+    @NotBlank(message = "Area code is required")
+    @Size(max = 50, message = "Area code must be less than 50 characters")
+    private String areaCode;
 
     @Size(max = 255, message = "Address must be less than 255 characters")
     private String address;

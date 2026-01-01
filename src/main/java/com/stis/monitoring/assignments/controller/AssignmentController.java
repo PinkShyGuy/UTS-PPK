@@ -63,4 +63,12 @@ public class AssignmentController {
         assignmentService.deleteAssignment(id);
         return ResponseEntity.noContent().build();
     }
+
+    @PatchMapping("/{id}/status")
+    @Operation(summary = "Update assignment status (Enumerator can toggle between PENDING and COMPLETED)")
+    public ResponseEntity<AssignmentDto> updateAssignmentStatus(
+            @PathVariable Long id,
+            @RequestParam String status) {
+        return ResponseEntity.ok(assignmentService.updateAssignmentStatus(id, status));
+    }
 }

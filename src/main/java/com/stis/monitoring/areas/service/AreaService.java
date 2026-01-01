@@ -21,11 +21,11 @@ public class AreaService {
 
     private final AreaRepository areaRepository;
 
-    public PageResponse<AreaDto> getAllAreas(AreaLevel level, Long parentId, String q, int page, int size, String sortBy, String sortDir) {
+    public PageResponse<AreaDto> getAllAreas(AreaLevel level, String parentCode, String q, int page, int size, String sortBy, String sortDir) {
         Sort sort = sortDir.equalsIgnoreCase("desc") ? Sort.by(sortBy).descending() : Sort.by(sortBy).ascending();
         Pageable pageable = PageRequest.of(page, size, sort);
 
-        Page<Area> areaPage = areaRepository.findByFilters(level, parentId, q, pageable);
+        Page<Area> areaPage = areaRepository.findByFilters(level, parentCode, q, pageable);
 
         return new PageResponse<>(
                 areaPage.getContent().stream().map(this::mapToDto).toList(),
@@ -52,7 +52,7 @@ public class AreaService {
         Area area = new Area();
         area.setCode(request.getCode());
         area.setName(request.getName());
-        area.setParentId(request.getParentId());
+        area.setParentCode(request.getParentCode());
         area.setLevel(request.getLevel());
 
         return mapToDto(areaRepository.save(area));
@@ -70,7 +70,7 @@ public class AreaService {
 
         area.setCode(request.getCode());
         area.setName(request.getName());
-        area.setParentId(request.getParentId());
+        area.setParentCode(request.getParentCode());
         area.setLevel(request.getLevel());
 
         return mapToDto(areaRepository.save(area));
@@ -89,7 +89,7 @@ public class AreaService {
                 area.getId(),
                 area.getCode(),
                 area.getName(),
-                area.getParentId(),
+                area.getParentCode(),
                 area.getLevel()
         );
     }

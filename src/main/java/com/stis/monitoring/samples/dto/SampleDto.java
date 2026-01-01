@@ -12,7 +12,6 @@ public class SampleDto {
     private Long surveyId;
     private String surveyCode;
     private String sampleCode;
-    private Long areaId;
     private String areaCode;
     private String areaName;
     private String address;

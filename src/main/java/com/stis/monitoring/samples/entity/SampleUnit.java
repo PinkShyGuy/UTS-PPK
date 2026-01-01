@@ -25,7 +25,7 @@ public class SampleUnit {
     private String sampleCode;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "area_id", nullable = false)
+    @JoinColumn(name = "area_code", referencedColumnName = "code", nullable = false)
     private Area area;
 
     @Column(length = 255)

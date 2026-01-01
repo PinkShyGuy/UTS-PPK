@@ -1,5 +1,6 @@
 package com.stis.monitoring.assignments.entity;
 
+import com.stis.monitoring.common.enums.AssignmentStatus;
 import com.stis.monitoring.common.enums.Priority;
 import com.stis.monitoring.samples.entity.SampleUnit;
 import com.stis.monitoring.surveys.entity.Survey;
@@ -45,4 +46,8 @@ public class Assignment {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Priority priority = Priority.MEDIUM;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false)
+    private AssignmentStatus status = AssignmentStatus.PENDING;
 }

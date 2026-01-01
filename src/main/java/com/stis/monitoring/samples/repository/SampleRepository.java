@@ -19,7 +19,7 @@ public interface SampleRepository extends JpaRepository<SampleUnit, Long> {
     @Query("SELECT s FROM SampleUnit s " +
             "LEFT JOIN Assignment a ON a.sampleUnit.id = s.id " +
             "WHERE s.survey.id = :surveyId AND " +
-            "(:areaId IS NULL OR s.area.id = :areaId) AND " +
+            "(:areaCode IS NULL OR s.area.code = :areaCode) AND " +
             "(:assigned IS NULL OR " +
             "  (:assigned = true AND a.id IS NOT NULL) OR " +
             "  (:assigned = false AND a.id IS NULL)) AND " +
@@ -27,7 +27,7 @@ public interface SampleRepository extends JpaRepository<SampleUnit, Long> {
             "  LOWER(s.sampleCode) LIKE LOWER(CONCAT('%', :q, '%')) OR " +
             "  LOWER(s.targetName) LIKE LOWER(CONCAT('%', :q, '%')))")
     Page<SampleUnit> findBySurveyWithFilters(@Param("surveyId") Long surveyId,
-                                             @Param("areaId") Long areaId,
+                                             @Param("areaCode") String areaCode,
                                              @Param("assigned") Boolean assigned,
                                              @Param("q") String q,
                                              Pageable pageable);
